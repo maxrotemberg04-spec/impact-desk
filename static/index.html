@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>impact-desk — did it actually work?</title>
+<style>
+  :root{
+    --bg0:#0D111C; --bg1:#131927; --bg2:#1A2233; --line:#232B3D;
+    --ink:#E9E6DC; --muted:#8E96A8; --faint:#5C657A;
+    --acc:#5EC8B7;               /* UI teal: links, highlights, guard chips  */
+    --s1:#2FA893; --s2:#3987E5;  /* chart series (validated on dark surface) */
+    --worked:#4ADE80; --backfired:#F87171; --unclear:#E5B84B; --invalid:#B48EF0;
+    --serif:ui-serif, Georgia, 'Times New Roman', serif;
+    --mono:ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --sans:-apple-system, 'Segoe UI', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0}
+  body{background:var(--bg0); color:var(--ink); font-family:var(--sans);
+       font-size:15px; line-height:1.5; min-height:100vh}
+  ::selection{background:var(--acc); color:var(--bg0)}
+  a{color:var(--acc)}
+  button, select{font:inherit; color:inherit}
+  :focus-visible{outline:2px solid var(--acc); outline-offset:2px; border-radius:4px}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 20px}
+
+  header{border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5;
+         background:var(--bg0)}
+  .bar{display:flex; align-items:center; gap:18px; padding:14px 0; flex-wrap:wrap}
+  .wordmark{font-family:var(--serif); font-size:22px; white-space:nowrap}
+  .wordmark .dot{color:var(--acc)}
+  .tag{color:var(--muted); font-size:12.5px; border-left:1px solid var(--line);
+       padding-left:18px; max-width:320px}
+  .controls{margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+  select{background:var(--bg1); border:1px solid var(--line); border-radius:6px;
+         padding:7px 10px; font-family:var(--mono); font-size:13px; cursor:pointer;
+         max-width:340px}
+  .run{background:var(--ink); color:var(--bg0); border:0; border-radius:6px;
+       padding:8px 18px; font-weight:600; cursor:pointer}
+  .run:hover{background:#fff}
+  .run[disabled]{opacity:.55; cursor:wait}
+
+  .banner{display:none; margin:16px 0 0; padding:12px 16px; border-radius:8px;
+          border:1px solid rgba(248,113,113,.4); background:rgba(248,113,113,.08);
+          font-size:14px}
+  .banner.show{display:block}
+
+  main{padding:22px 0 40px}
+  .row{display:grid; gap:14px}
+  .row.top{grid-template-columns:minmax(230px,.9fr) minmax(330px,1.6fr) minmax(240px,1fr)}
+  .row.mid{grid-template-columns:minmax(340px,1.6fr) minmax(260px,1fr); margin-top:14px;
+           align-items:start}
+  @media(max-width:960px){ .row.top,.row.mid{grid-template-columns:1fr} .tag{display:none} }
+
+  .card{background:var(--bg1); border:1px solid var(--line); border-radius:10px;
+        padding:18px 20px; min-width:0}
+  .card h2{font-size:11px; font-weight:600; letter-spacing:.14em; text-transform:uppercase;
+           color:var(--faint); margin-bottom:12px}
+
+  .stamp{font-family:var(--mono); font-weight:700; font-size:34px; line-height:1.1;
+         letter-spacing:.02em}
+  .stamp.worked{color:var(--worked)} .stamp.did-not-work{color:var(--backfired)}
+  .stamp.inconclusive{color:var(--unclear)} .stamp.not-causal{color:var(--invalid)}
+  .why{font-family:var(--serif); color:var(--muted); font-size:14.5px; margin-top:10px}
+  .rule-note{margin-top:12px; padding-top:10px; border-top:1px solid var(--line);
+             font-size:11.5px; color:var(--faint)}
+
+  .chart-note{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:8px}
+  .chart-note .ok{color:var(--worked)} .chart-note .miss{color:var(--backfired)}
+  .legend{display:flex; gap:14px; font-size:12px; color:var(--muted); margin-bottom:6px}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px;
+            margin-right:5px; vertical-align:-1px}
+  svg text{font-family:var(--mono); font-size:10.5px; fill:var(--faint)}
+  svg .dl{fill:var(--muted); font-size:11px}
+  svg .em{fill:var(--ink); font-size:12px}
+  .tip{position:fixed; display:none; pointer-events:none; z-index:20;
+       background:var(--bg2); border:1px solid var(--line); border-radius:6px;
+       padding:6px 9px; font-family:var(--mono); font-size:12px; color:var(--ink);
+       box-shadow:0 6px 18px rgba(0,0,0,.45)}
+
+  .gstamp{font-family:var(--mono); font-size:26px; font-weight:700}
+  .gstamp.pass{color:var(--acc)} .gstamp.fail{color:var(--backfired)}
+  .gcount{color:var(--muted); font-size:13px; margin-top:4px}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+  .chip{font-family:var(--mono); font-size:12px; padding:2px 8px; border-radius:20px;
+        border:1px solid var(--line); color:var(--acc)}
+  .chip.bad{color:var(--backfired); border-color:rgba(248,113,113,.5)}
+  .gviol{margin-top:10px; font-size:12.5px; color:var(--backfired)}
+
+  .memo{font-family:var(--serif); font-size:15px; line-height:1.7; color:var(--ink);
+        overflow-wrap:break-word}
+  .memo h3{font-family:var(--sans); font-size:16px; margin:14px 0 6px}
+  .memo h4{font-family:var(--sans); font-size:12px; letter-spacing:.12em;
+           text-transform:uppercase; color:var(--faint); margin:16px 0 6px}
+  .memo ul{padding-left:20px; margin:6px 0}
+  .memo .cite{color:var(--acc); border-bottom:1px dotted rgba(94,200,183,.5)}
+  .memo .violation{color:var(--backfired); border-bottom:2px solid var(--backfired)}
+  .side .item{border-top:1px solid var(--line); padding:10px 0; font-size:13px;
+              color:var(--muted)}
+  .side .item:first-of-type{border-top:0}
+  .side b{color:var(--ink); font-weight:600}
+  .warn{color:var(--unclear)}
+  .loading{font-family:var(--mono); color:var(--faint); font-size:13px}
+  footer{border-top:1px solid var(--line); padding:16px 0 26px; color:var(--faint);
+         font-size:12px}
+  @media (prefers-reduced-motion: no-preference){
+    .card{transition:opacity .18s ease}
+    .card.busy{opacity:.55}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="wordmark">impact<span class="dot">·</span>desk</div>
+    <div class="tag">did it actually work? — hand-rolled causal measurement;
+      every number in the memo traces to the fact sheet</div>
+    <div class="controls">
+      <select id="study" aria-label="study"></select>
+      <select id="provider" aria-label="memo writer">
+        <option value="mock">writer: mock (no LLM)</option>
+        <option value="ollama">writer: ollama (local)</option>
+        <option value="claude">writer: claude (opt-in)</option>
+      </select>
+      <button class="run" id="run">Measure</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="banner" id="banner" role="alert"></div>
+
+  <div class="row top" style="margin-top:20px">
+    <section class="card" aria-live="polite">
+      <h2>Verdict — decided by code</h2>
+      <div id="verdict" class="loading">pick a study and press Measure</div>
+      <div class="rule-note">The verdict comes from confidence intervals, trend
+        checks and placebo ranks. The language model only writes prose around it.</div>
+    </section>
+    <section class="card">
+      <h2 id="chart-title">Estimate</h2>
+      <div id="chart" class="loading">—</div>
+    </section>
+    <section class="card">
+      <h2>Citation guard</h2>
+      <div id="guard" class="loading">—</div>
+    </section>
+  </div>
+
+  <div class="row mid">
+    <section class="card">
+      <h2>Measurement memo</h2>
+      <div id="memo" class="memo loading">—</div>
+    </section>
+    <section class="card side">
+      <h2>Desk notes</h2>
+      <div id="notes" class="loading">—</div>
+    </section>
+  </div>
+</main>
+
+<footer><div class="wrap">impact-desk · sibling of equity-desk · verdicts are
+  computed, memos are guarded · MIT</div></footer>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (v, d=1) => v == null ? "n/a" :
+  Number(v).toLocaleString("en-US", {maximumFractionDigits:d, minimumFractionDigits:0});
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const S1 = "#2FA893", S2 = "#3987E5", INK = "#E9E6DC", FAINT = "#5C657A",
+      LINE = "#232B3D", MUTED = "#8E96A8";
+
+async function boot(){
+  const r = await fetch("/api/studies");
+  const {studies} = await r.json();
+  $("study").innerHTML = studies.map(s =>
+    `<option value="${s.id}">${esc(s.label)}</option>`).join("");
+  $("run").addEventListener("click", run);
+  run();
+}
+
+async function run(){
+  const id = $("study").value, provider = $("provider").value;
+  $("banner").className = "banner";
+  $("run").disabled = true;
+  document.querySelectorAll(".card").forEach(c => c.classList.add("busy"));
+  $("chart").innerHTML = `<div class="loading">computing permutations, bootstraps
+    and placebos on the desk…</div>`;
+  try{
+    const r = await fetch(`/api/analyze/${id}?provider=${provider}`);
+    if(!r.ok){
+      const d = await r.json().catch(() => ({}));
+      throw new Error(d.detail || `HTTP ${r.status}`);
+    }
+    render(await r.json());
+  }catch(e){
+    $("banner").textContent = `The desk refused or failed: ${e.message}`;
+    $("banner").className = "banner show";
+  }finally{
+    $("run").disabled = false;
+    document.querySelectorAll(".card").forEach(c => c.classList.remove("busy"));
+  }
+}
+
+function render(d){
+  const V = {worked:"WORKED", "did-not-work":"DID NOT WORK",
+             inconclusive:"INCONCLUSIVE", "not-causal":"NOT CAUSAL"};
+  $("verdict").innerHTML =
+    `<div class="stamp ${d.verdict}">${V[d.verdict] || d.verdict}</div>
+     <div class="why">${esc(d.verdict_reason)}.</div>`;
+  $("chart-title").textContent = {ab:"Effect estimate", did:"Group trends",
+                                  synth:"Observed vs synthetic"}[d.chart.kind];
+  $("chart").innerHTML = {ab: chartAB, did: chartDID, synth: chartSYNTH}[d.chart.kind](d.chart);
+  renderGuard(d.guard);
+  $("memo").innerHTML = renderMemo(d.memo, d.guard.numbers);
+  renderNotes(d);
+  hookTips();
+}
+
+/* ── charts (hand-rolled SVG) ─────────────────────────────── */
+function chartAB(c){
+  const W=640, H=190, mL=30, mR=30, midY=104;
+  const lo = Math.min(0, c.ci_low, c.truth ?? 0), hi = Math.max(0, c.ci_high, c.truth ?? 0);
+  const pad = (hi-lo)*0.15 || 1;
+  const x = v => mL + (v-(lo-pad)) / ((hi+pad)-(lo-pad)) * (W-mL-mR);
+  const u = c.unit === "pp" ? "pp" : "";
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img"
+    aria-label="effect ${fmt(c.effect,2)}${u}, 95% CI ${fmt(c.ci_low,2)} to ${fmt(c.ci_high,2)}">`;
+  s += `<line x1="${x(0)}" y1="34" x2="${x(0)}" y2="${H-30}" stroke="${LINE}" stroke-width="1.5"/>
+        <text x="${x(0)}" y="${H-14}" text-anchor="middle">0${u}</text>`;
+  if(c.truth != null){
+    s += `<line x1="${x(c.truth)}" y1="30" x2="${x(c.truth)}" y2="${midY+26}"
+            stroke="${INK}" stroke-dasharray="3 4" stroke-width="1.2"/>
+          <text class="em" x="${x(c.truth)}" y="22" text-anchor="middle">truth ${fmt(c.truth,1)}${u}</text>`;
+  }
+  s += `<rect x="${x(c.ci_low)}" y="${midY-6}" width="${x(c.ci_high)-x(c.ci_low)}" height="12"
+          rx="4" fill="${S1}" fill-opacity="0.22"/>
+        <line x1="${x(c.ci_low)}" y1="${midY-9}" x2="${x(c.ci_low)}" y2="${midY+9}" stroke="${S1}" stroke-width="2"/>
+        <line x1="${x(c.ci_high)}" y1="${midY-9}" x2="${x(c.ci_high)}" y2="${midY+9}" stroke="${S1}" stroke-width="2"/>
+        <circle cx="${x(c.effect)}" cy="${midY}" r="7" fill="${S1}" stroke="#0D111C" stroke-width="2"
+          data-tip="effect ${fmt(c.effect,2)}${u} · 95% CI [${fmt(c.ci_low,2)}, ${fmt(c.ci_high,2)}]"/>
+        <text class="em" x="${x(c.effect)}" y="${midY-18}" text-anchor="middle">${fmt(c.effect,2)}${u}</text>
+        <text x="${x(c.ci_low)}" y="${midY+26}" text-anchor="middle">${fmt(c.ci_low,2)}</text>
+        <text x="${x(c.ci_high)}" y="${midY+26}" text-anchor="middle">${fmt(c.ci_high,2)}</text></svg>`;
+  return s + gradeNote(c.truth != null && c.ci_low <= c.truth && c.truth <= c.ci_high,
+                       c.truth, u, "the 95% interval");
+}
+
+function line(xs, ys, x, y, color, dash){
+  const d = xs.map((v,i) => `${i?"L":"M"}${x(v).toFixed(1)},${y(ys[i]).toFixed(1)}`).join("");
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="2"
+          ${dash ? `stroke-dasharray="5 4"` : ""} stroke-linejoin="round"/>`;
+}
+
+function frame(W, H, m){  // recessive grid: 3 horizontal hairlines
+  let s = "";
+  for(let i=0;i<3;i++){
+    const yy = m.t + (H-m.t-m.b)*i/2;
+    s += `<line x1="${m.l}" y1="${yy}" x2="${W-m.r}" y2="${yy}" stroke="${LINE}" stroke-width="1"/>`;
+  }
+  return s;
+}
+
+function scales(times, all, W, H, m){
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi-lo)*0.08 || 1;
+  return {
+    x: t => m.l + (t-times[0]) / (times[times.length-1]-times[0]) * (W-m.l-m.r),
+    y: v => H-m.b - (v-(lo-pad)) / ((hi+pad)-(lo-pad)) * (H-m.t-m.b),
+    lo, hi};
+}
+
+function ruleAt(x, tt, H, m, label){
+  return `<line x1="${x(tt)}" y1="${m.t-4}" x2="${x(tt)}" y2="${H-m.b}"
+      stroke="${FAINT}" stroke-dasharray="3 4"/>
+    <text x="${x(tt)+5}" y="${m.t+6}">${label}</text>`;
+}
+
+function chartDID(c){
+  const W=640, H=240, m={l:42,r:86,t:14,b:24};
+  const {x,y} = scales(c.times, [...c.treated, ...c.control], W, H, m);
+  const n = c.times.length;
+  let s = `<div class="legend"><span><i style="background:${S1}"></i>treated regions</span>
+           <span><i style="background:${S2}"></i>control regions</span></div>`;
+  s += `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="treated and control trends">`;
+  s += `<rect x="${x(c.treat_time)}" y="${m.t}" width="${W-m.r-x(c.treat_time)}"
+          height="${H-m.t-m.b}" fill="${S1}" fill-opacity="0.05"/>`;
+  s += frame(W,H,m) + ruleAt(x, c.treat_time, H, m, "rollout");
+  s += line(c.times, c.control, x, y, S2) + line(c.times, c.treated, x, y, S1);
+  s += `<text class="dl" x="${W-m.r+8}" y="${y(c.treated[n-1])+4}">
+          <tspan fill="${S1}">●</tspan> treated</text>
+        <text class="dl" x="${W-m.r+8}" y="${y(c.control[n-1])+4}">
+          <tspan fill="${S2}">●</tspan> control</text>`;
+  s += hoverOverlay(c.times, i =>
+        `t=${fmt(c.times[i],0)} · treated ${fmt(c.treated[i],1)} · control ${fmt(c.control[i],1)}`,
+        x, W, H, m);
+  s += `</svg>
+    <div class="chart-note">DiD estimate ${fmt(c.estimate,2)}
+      [${fmt(c.ci_low,2)}, ${fmt(c.ci_high,2)}]</div>`;
+  return s + gradeNote(c.truth != null && c.ci_low <= c.truth && c.truth <= c.ci_high,
+                       c.truth, "", "the 95% interval");
+}
+
+function chartSYNTH(c){
+  const W=640, H=230, m={l:42,r:96,t:14,b:22};
+  const {x,y} = scales(c.times, [...c.observed, ...c.synthetic], W, H, m);
+  const n = c.times.length;
+  let s = `<div class="legend"><span><i style="background:${S1}"></i>observed</span>
+           <span><i style="background:${S2}"></i>synthetic (weighted donors)</span></div>`;
+  s += `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="observed versus synthetic control">`;
+  s += frame(W,H,m) + ruleAt(x, c.treat_time, H, m, "launch");
+  s += line(c.times, c.synthetic, x, y, S2, true) + line(c.times, c.observed, x, y, S1);
+  s += `<text class="dl" x="${W-m.r+8}" y="${y(c.observed[n-1])+4}">
+          <tspan fill="${S1}">●</tspan> observed</text>
+        <text class="dl" x="${W-m.r+8}" y="${y(c.synthetic[n-1])+4}">
+          <tspan fill="${S2}">●</tspan> synthetic</text>`;
+  s += hoverOverlay(c.times, i =>
+        `t=${fmt(c.times[i],0)} · observed ${fmt(c.observed[i],1)} · synthetic ${fmt(c.synthetic[i],1)}`,
+        x, W, H, m);
+  s += `</svg>`;
+
+  const H2=110, m2={l:42,r:96,t:10,b:20};
+  const allG = c.truth != null ? [...c.gap, c.truth, 0] : [...c.gap, 0];
+  const sc = scales(c.times, allG, W, H2, m2);
+  s += `<svg viewBox="0 0 ${W} ${H2}" role="img" aria-label="gap between observed and synthetic"
+          style="margin-top:6px">`;
+  s += `<line x1="${m2.l}" y1="${sc.y(0)}" x2="${W-m2.r}" y2="${sc.y(0)}"
+          stroke="${LINE}" stroke-width="1.5"/>
+        <text x="${m2.l-6}" y="${sc.y(0)+4}" text-anchor="end">0</text>`;
+  if(c.truth != null){
+    s += `<line x1="${m2.l}" y1="${sc.y(c.truth)}" x2="${W-m2.r}" y2="${sc.y(c.truth)}"
+            stroke="${INK}" stroke-dasharray="3 4" stroke-width="1.2"/>
+          <text class="em" x="${W-m2.r+8}" y="${sc.y(c.truth)+4}">truth ${fmt(c.truth,1)}</text>`;
+  }
+  s += line(c.times, c.gap, sc.x, sc.y, S1);
+  s += `<text class="dl" x="${m2.l}" y="${m2.t+2}">gap (observed − synthetic)</text>`;
+  s += hoverOverlay(c.times, i => `t=${fmt(c.times[i],0)} · gap ${fmt(c.gap[i],2)}`,
+                    sc.x, W, H2, m2);
+  s += `</svg><div class="chart-note">average post-launch gap ${fmt(c.effect_avg_post,2)}</div>`;
+  const graded = c.truth != null &&
+    Math.abs(c.effect_avg_post - c.truth) <= Math.max(1.5, 0.3*Math.abs(c.truth));
+  return s + gradeNote(graded, c.truth, "", "the post-launch average");
+}
+
+function gradeNote(inside, truth, unit, what){
+  if(truth == null)
+    return `<div class="chart-note">real-world study — no committed ground truth to grade against</div>`;
+  return `<div class="chart-note">graded vs generator truth ${fmt(truth,1)}${unit}:
+    ${inside ? `<span class="ok">✓ inside ${what}</span>`
+             : `<span class="miss">✗ outside ${what}</span>`}</div>`;
+}
+
+/* nearest-point crosshair tooltip */
+function hoverOverlay(times, text, x, W, H, m){
+  const pts = times.map(t => x(t)).join(",");
+  return `<rect class="hover" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"
+      fill="transparent" data-xs="${pts}" data-h="${H}" data-mt="${m.t}" data-mb="${m.b}"
+      data-tips="${esc(times.map((_,i) => text(i)).join("|"))}"/>`;
+}
+
+function hookTips(){
+  const tip = $("tip");
+  document.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => {
+      tip.textContent = el.dataset.tip;
+      show(e);
+    });
+    el.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+  document.querySelectorAll("rect.hover").forEach(el => {
+    const xs = el.dataset.xs.split(",").map(Number);
+    const tips = el.dataset.tips.split("|");
+    let ch = null;
+    el.addEventListener("mousemove", e => {
+      const svg = el.ownerSVGElement;
+      const pt = new DOMPoint(e.clientX, e.clientY)
+        .matrixTransform(svg.getScreenCTM().inverse());
+      let best = 0;
+      xs.forEach((v,i) => { if(Math.abs(v-pt.x) < Math.abs(xs[best]-pt.x)) best = i; });
+      if(!ch){
+        ch = document.createElementNS("http://www.w3.org/2000/svg","line");
+        ch.setAttribute("stroke", MUTED); ch.setAttribute("stroke-width","1");
+        svg.insertBefore(ch, el);
+      }
+      ch.setAttribute("x1", xs[best]); ch.setAttribute("x2", xs[best]);
+      ch.setAttribute("y1", el.dataset.mt);
+      ch.setAttribute("y2", el.dataset.h - el.dataset.mb);
+      tip.textContent = tips[best];
+      show(e);
+    });
+    el.addEventListener("mouseleave", () => {
+      tip.style.display = "none";
+      if(ch){ ch.remove(); ch = null; }
+    });
+  });
+  function show(e){
+    tip.style.display = "block";
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - r.width - 8) + "px";
+    tip.style.top = (e.clientY - r.height - 10) + "px";
+  }
+}
+
+/* ── guard, memo, notes ───────────────────────────────────── */
+function renderGuard(g){
+  const traced = g.numbers.filter(n => n.traced).length;
+  let s = `<div class="gstamp ${g.passed ? "pass" : "fail"}">
+             ${g.passed ? "PASS" : "REJECTED"}</div>
+           <div class="gcount">${traced}/${g.numbers.length} numbers in the memo trace
+             to the fact sheet</div>`;
+  s += `<div class="chips">` + g.numbers.slice(0, 14).map(n =>
+        `<span class="chip ${n.traced ? "" : "bad"}">${fmt(n.n, 3)}</span>`).join("")
+     + (g.numbers.length > 14 ? `<span class="chip">…</span>` : "") + `</div>`;
+  if(g.violations.length)
+    s += `<div class="gviol">${g.violations.map(esc).join("<br>")}</div>`;
+  $("guard").innerHTML = s;
+}
+
+function renderMemo(text, numbers){
+  const NUM = /\$?-?\d[\d,]*(?:\.\d+)?\s*(?:%|pp\b)?/g;
+  const mark = seg => esc(seg).replace(NUM, tok => {
+    const v = parseFloat(tok.replace(/[$,]/g, ""));
+    const hit = numbers.find(n => Math.abs(Math.abs(n.n) - Math.abs(v)) < 1e-9);
+    if(!hit) return `<span class="cite">${tok}</span>`;  // trivia (years, counts)
+    return `<span class="${hit.traced ? "cite" : "violation"}">${tok}</span>`;
+  });
+  return text.split("\n").map(ln => {
+    if(ln.startsWith("## ")) return `<h4>${mark(ln.slice(3))}</h4>`;
+    if(ln.startsWith("# "))  return `<h3>${mark(ln.slice(2))}</h3>`;
+    if(ln.startsWith("- "))  return `<ul><li>${bold(mark(ln.slice(2)))}</li></ul>`;
+    if(!ln.trim())           return "";
+    return `<p>${bold(mark(ln))}</p>`;
+  }).join("");
+  function bold(s){ return s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>"); }
+}
+
+function renderNotes(d){
+  let s = "";
+  s += `<div class="item"><b>Study.</b> ${esc(d.label)}</div>`;
+  s += `<div class="item"><b>Assumptions.</b> ` + Object.entries(d.assumptions)
+        .map(([k,v]) => `${esc(k)}=${fmt(v,3)}`).join(" · ") + `</div>`;
+  if(d.warnings.length)
+    s += d.warnings.map(w => `<div class="item warn">⚠ ${esc(w)}</div>`).join("");
+  s += `<div class="item"><b>Fact sheet.</b> ${d.facts.length} facts, every one with
+        a source; the memo may cite nothing else.</div>`;
+  $("notes").innerHTML = s;
+}
+
+boot();
+</script>
+</body>
+</html>

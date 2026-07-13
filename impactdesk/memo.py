@@ -45,7 +45,8 @@ def _f(sheet, key: str, decimals: int = 1) -> str:
     if fact.unit == "count":
         return f"{v:,.0f}"
     if fact.unit == "p":
-        return f"{v:.3f}"
+        # a resampling p is never exactly 0 — the smallest honest claim is <0.001
+        return "<0.001" if v < 0.0005 else f"{v:.3f}"
     if fact.unit == "%":
         return f"{v:,.{decimals}f}%"
     if fact.unit == "pp":
@@ -66,13 +67,13 @@ def _mock(sheet) -> str:
     if sheet.design == "ab":
         parts += [
             f"The change moved the metric by {f('effect')} "
-            f"(95% CI {f('ci_low')} to {f('ci_high')}, p={f('p_value')}), "
+            f"(95% CI {f('ci_low')} to {f('ci_high')}, p {f('p_value')}), "
             f"from {f('rate_control')} in control to {f('rate_treat')} in treatment.",
             "",
             "## Effect estimate",
             f"- arms: {f('n_control', 0)} control vs {f('n_treat', 0)} treatment users",
             f"- absolute effect {f('effect')}; relative effect {f('effect_rel_pct')}",
-            f"- permutation p-value {f('p_value')} (exact under the null); "
+            f"- permutation p {f('p_value')} (exact under the null); "
             f"bootstrap 95% CI {f('ci_low')} to {f('ci_high')}",
         ]
         if sheet.get("cuped_vr_pct") is not None:
@@ -91,7 +92,7 @@ def _mock(sheet) -> str:
         parts += [
             f"The rollout shifted the treated group by {f('estimate')} units "
             f"relative to control (95% CI {f('ci_low')} to {f('ci_high')}, "
-            f"p={f('p_value')}).",
+            f"p {f('p_value')}).",
             "",
             "## Effect estimate",
             f"- panel: {f('n_units', 0)} units, {f('n_treated', 0)} treated",
@@ -110,7 +111,7 @@ def _mock(sheet) -> str:
         parts += [
             f"After launch the flagship ran {f('effect_avg_post')} units away from its "
             f"synthetic control on average (final-period gap {f('gap_end')}; "
-            f"placebo p={f('placebo_p')}).",
+            f"placebo p {f('placebo_p')}).",
             "",
             "## Effect estimate",
             f"- synthetic control built from {f('n_donors', 0)} donor units; "

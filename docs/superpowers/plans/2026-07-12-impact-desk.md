@@ -152,7 +152,7 @@ Fetch via mirrors (WebSearch at build time for stable raw URLs; Card & Krueger f
 
 **Interfaces:** `generate(outdir="data/scenario", seed=11) -> dict` (the truth dict, also written as truth.json). Story constants inside: offer A/B n=24,000 with pre-period spend (ρ≈0.55), true lift +1.8pp on conversion; regional DiD 24 regions (8 treated), 12 pre + 6 post months, true effect +4.0 revenue units; flagship synth 1 city + 30 donors, 60 pre + 20 post weeks, true effect +6.0.
 
-- [ ] Tests: regenerate to tmpdir with seed 11 → byte-identical CSVs to committed ones; each analyzer's CI covers its truth.json value; truth.json keys {ab_lift_pp: 1.8, did_effect: 4.0, synth_effect: 6.0}.
+- [ ] Tests: regenerate to tmpdir with seed 11 → byte-identical CSVs to committed ones; each analyzer's CI covers its truth.json value; truth.json keys {ab_lift_pp: 1.8, ab_spend_lift: 2.5, did_effect: 4.0, synth_effect: 6.0} (spend metric added so CUPED has a continuous covariate worth demoing).
 - [ ] FAIL → implement → PASS → commit `feat: meridian coffee scenario with committed ground truth`.
 
 ### Task 9: Fact sheets, verdict logic, memo writers

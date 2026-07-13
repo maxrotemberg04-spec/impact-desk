@@ -61,7 +61,7 @@ required_n_two_means(sd, mde_abs, alpha=0.05, power=0.8) -> int
 ```
 Formula (unpooled normal approx, ceil): `n = (z_{1-α/2}+z_{power})² · (p₁(1-p₁)+p₂(1-p₂)) / mde²`; means: `n = (z_{1-α/2}+z_{power})² · 2sd² / mde²`.
 
-- [ ] Tests: `norm_ppf(0.975) ≈ 1.959964` (1e-6); `norm_ppf(0.8) ≈ 0.841621`; `required_n_two_proportions(0.5, 0.02) == 9804`; `required_n_two_means(1.0, 0.1) == 1571`; symmetric `norm_ppf(0.5) == 0`.
+- [ ] Tests: `norm_ppf(0.975) ≈ 1.959964` (1e-6); `norm_ppf(0.8) ≈ 0.841621`; `required_n_two_proportions(0.5, 0.02) == 9804`; `required_n_two_means(1.0, 0.1) == 1570`; symmetric `norm_ppf(0.5) == 0`.
 - [ ] FAIL → implement → PASS → commit `feat: power analysis on a hand-rolled inverse normal`.
 
 ### Task 3: Welch t, permutation p, bootstrap CI, two-proportion path
@@ -86,7 +86,7 @@ analyze_ab(rows, metric_col, group_col="group", pre_col=None, *,
 ```
 Refusals: <2 groups or >2 groups → SchemaError naming the groups; n<30/arm → warning "underpowered pilot"; binary metric detected when values ⊆ {0,1} (kind="binary").
 
-- [ ] Tests: welch on fixed arrays vs hand-computed t/df (x=[1,2,3,4,5], y=[2,4,6,8,10] → t≈-1.897367, df≈5.076); identical-distribution permutation p > 0.2 (seed 7); planted 0.5σ shift on n=200 → p < 0.01, CI excludes 0; seed reproducibility (two calls equal); bootstrap CI on known arrays brackets true diff; analyze_ab on 3-group data raises SchemaError.
+- [ ] Tests: welch on fixed arrays vs hand-computed t/df (x=[1,2,3,4,5], y=[2,4,6,8,10] → t≈-1.897367, df≈5.882353); identical-distribution permutation p > 0.2 (seed 7); planted 0.5σ shift on n=200 → p < 0.01, CI excludes 0; seed reproducibility (two calls equal); bootstrap CI on known arrays brackets true diff; analyze_ab on 3-group data raises SchemaError.
 - [ ] FAIL → implement → PASS → commit `feat: resampling core — permutation p + bootstrap CI`.
 
 ### Task 4: CUPED

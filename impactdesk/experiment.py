@@ -162,6 +162,9 @@ class AbResult:
     alpha: float
     cuped: CupedInfo | None
     required_n_80: int | None   # per-arm n to detect the observed effect at 80% power
+    n_boot: int = 10_000
+    n_perm: int = 10_000
+    seed: int = 7
     warnings: list[str] = field(default_factory=list)
 
 
@@ -232,4 +235,5 @@ def analyze_ab(rows: list[dict], metric_col: str, group_col: str = "group",
         effect_rel_pct=(effect / mean_c * 100.0) if mean_c != 0 else None,
         ci_low=ci_low, ci_high=ci_high, p_value=float(p),
         t_stat=t_stat, df=df, alpha=alpha,
-        cuped=cuped_info, required_n_80=required, warnings=warnings)
+        cuped=cuped_info, required_n_80=required,
+        n_boot=n_boot, n_perm=n_perm, seed=seed, warnings=warnings)

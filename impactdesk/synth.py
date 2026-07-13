@@ -79,6 +79,7 @@ class SynthResult:
     gap: list
     effect_avg_post: float
     treat_time: float
+    n_dropped: int = 0
     warnings: list[str] = field(default_factory=list)
 
 
@@ -157,4 +158,4 @@ def analyze_synth(rows: list[dict], *, unit: str = "unit", time: str = "time",
         synthetic=[float(v) for v in syn],
         gap=[float(v) for v in gap],
         effect_avg_post=float(np.mean(gap[len(pre_times):])),
-        treat_time=float(treat_time), warnings=warnings)
+        treat_time=float(treat_time), n_dropped=incomplete, warnings=warnings)

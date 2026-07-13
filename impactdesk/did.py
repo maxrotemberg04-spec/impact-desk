@@ -33,6 +33,9 @@ class DidResult:
     trends_ci: tuple | None
     causal: bool
     alpha: float
+    n_boot: int = 5000
+    seed: int = 7
+    n_dropped: int = 0
     warnings: list[str] = field(default_factory=list)
 
 
@@ -143,4 +146,5 @@ def analyze_did(rows: list[dict], *, unit: str = "unit", time: str = "time",
         n_pre_periods=len(pre_times), n_post_periods=len(post_times),
         cell_means=cell_means, trends=trends, trends_gap=trends_gap,
         trends_ci=trends_ci, causal=(trends != "tested-violated"),
-        alpha=alpha, warnings=warnings)
+        alpha=alpha, n_boot=n_boot, seed=seed, n_dropped=dropped,
+        warnings=warnings)

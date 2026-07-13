@@ -43,12 +43,14 @@ def audit(memo: str, sheet) -> list[tuple[float, bool]]:
 
     Magnitudes are compared, not signs: "a drop of 0.8pp" and "-0.8pp" are
     the same figure in prose. Direction can't flip the verdict anyway — the
-    verdict is decided by code, not by the memo.
+    verdict is decided by code, not by the memo. The study's own slug is an
+    identifier, not a quantity ("prop99" is a name, not ninety-nine).
     """
     allowed = allowed_numbers(sheet)
+    text = memo.replace(sheet.study, " ")
     return [(n, n in TRIVIA
              or any(abs(abs(n) - abs(a)) <= max(0.051, 0.005 * abs(a)) for a in allowed))
-            for n in extract_numbers(memo)]
+            for n in extract_numbers(text)]
 
 
 def check(memo: str, sheet) -> list[str]:

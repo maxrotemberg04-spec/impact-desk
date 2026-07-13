@@ -1,0 +1,16 @@
+{
+  "n_sims": 2000,
+  "n_per_arm": 2000,
+  "n_resamples": 2000,
+  "sigma": 3.0,
+  "mde": 0.2658,
+  "null_fpr_pct": 4.6,
+  "coverage_pct": 94.95,
+  "power_pct": 79.55,
+  "mean_bias": -0.00306,
+  "bias_pct_of_mde": -1.15,
+  "cuped_rho": 0.6,
+  "cuped_vr_pct": 35.9,
+  "cuped_coverage_pct": 95.25,
+  "seed": 13
+}
